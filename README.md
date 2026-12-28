@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Hyperlocal Food Delivery & Real-Time Order Tracking Platform
 
 Customers order food, kitchens prepare it, riders deliver it, and everyone sees the order status live.
@@ -70,3 +71,6 @@ No seed script is required. Register a RESTAURANT, CUSTOMER and RIDER user from 
 - API: `/api-docs` (backend/openapi.yaml)
 - Architecture, ER diagram: docs/ARCHITECTURE.md
 - Operations: docs/RUNBOOK.md
+=======
+# food-delivery-platform
+>>>>>>> 802a9d60781f98029e53732777d5a05ebd0061d0
