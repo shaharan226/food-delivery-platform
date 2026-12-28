@@ -1,0 +1,157 @@
+openapi: 3.0.3
+info:
+  title: Food Delivery API
+  version: 1.0.0
+servers:
+  - url: http://localhost:5001
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      summary: Health check
+      security: []
+      responses:
+        "200": { description: ok }
+  /api/auth/register:
+    post:
+      summary: Register (CUSTOMER, RESTAURANT or RIDER)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, name]
+              properties:
+                email: { type: string }
+                password: { type: string, minLength: 6 }
+                name: { type: string }
+                role: { type: string, enum: [CUSTOMER, RESTAURANT, RIDER] }
+      responses:
+        "201": { description: Created }
+        "400": { description: Invalid input }
+        "409": { description: Email exists }
+  /api/auth/login:
+    post:
+      summary: Login, returns access token and sets refresh cookie
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string }
+                password: { type: string }
+      responses:
+        "200": { description: accessToken and user }
+        "401": { description: Wrong credentials }
+  /api/auth/refresh:
+    post:
+      summary: Rotate refresh token, get new access token
+      security: []
+      responses:
+        "200": { description: New access token }
+        "401": { description: Invalid or revoked }
+  /api/auth/logout:
+    post:
+      summary: Logout
+      security: []
+      responses:
+        "200": { description: Logged out }
+  /api/restaurants:
+    get:
+      summary: List restaurants
+      responses:
+        "200": { description: List }
+    post:
+      summary: Create restaurant (RESTAURANT role)
+      responses:
+        "201": { description: Created }
+        "403": { description: Forbidden }
+  /api/restaurants/{id}/menu:
+    get:
+      summary: Menu of a restaurant
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: Items }
+    post:
+      summary: Add menu item (owner only)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "201": { description: Created }
+        "403": { description: Forbidden }
+  /api/orders:
+    post:
+      summary: Place order (CUSTOMER). Price is computed on the server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                restaurantId: { type: integer }
+                items:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      menuItemId: { type: integer }
+                      quantity: { type: integer }
+      responses:
+        "201": { description: Order created }
+        "400": { description: Invalid items }
+  /api/orders/mine:
+    get:
+      summary: My orders (CUSTOMER)
+      responses:
+        "200": { description: Orders }
+  /api/orders/kitchen:
+    get:
+      summary: Orders of my restaurant (RESTAURANT)
+      responses:
+        "200": { description: Orders }
+  /api/orders/ready:
+    get:
+      summary: Orders ready for pickup (RIDER)
+      responses:
+        "200": { description: Orders }
+  /api/orders/{id}/status:
+    patch:
+      summary: Update order status (RESTAURANT or RIDER, forward steps only)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [ACCEPTED, PREPARING, READY, PICKED_UP, DELIVERED, CANCELLED]
+      responses:
+        "200": { description: Updated }
+        "403": { description: Forbidden }
+        "409": { description: Invalid status change }
+  /api/webhooks/payment:
+    post:
+      summary: Payment webhook (HMAC SHA256 signature in x-signature)
+      security: []
+      responses:
+        "200": { description: received }
+        "401": { description: Invalid signature }

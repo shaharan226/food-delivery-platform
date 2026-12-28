@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: major_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  redis:
+    image: redis:7
+  backend:
+    build: ./backend
+    ports:
+      - "5001:5001"
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/major_db
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: change_me_access
+      JWT_REFRESH_SECRET: change_me_refresh
+      WEBHOOK_SECRET: change_me_webhook
+      FRONTEND_URL: http://localhost:3000
+      PORT: "5001"
+    depends_on:
+      - db
+      - redis
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:5001
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+volumes:
+  pgdata:
