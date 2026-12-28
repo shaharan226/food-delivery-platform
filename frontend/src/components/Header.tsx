@@ -1,7 +1,12 @@
+
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { getUser } from "@/lib/api";
+
+const subscribe = () => () => {};
+const getNameSnapshot = () => getUser()?.name ?? "";
+const getServerNameSnapshot = () => "";
 
 export default function Header({
   title,
@@ -14,10 +19,11 @@ export default function Header({
   tagline: string;
   onLogout: () => void;
 }) {
-  const [name, setName] = useState("");
-  useEffect(() => {
-    setName(getUser()?.name || "");
-  }, []);
+  const name = useSyncExternalStore(
+    subscribe,
+    getNameSnapshot,
+    getServerNameSnapshot
+  );
 
   return (
     <header className="aurora text-white relative overflow-hidden">
@@ -30,13 +36,23 @@ export default function Header({
           <div className="flex items-center gap-2 text-2xl font-black tracking-tight">
             <span className="wiggle inline-block">🥘</span> Tiffinly
           </div>
+
           <div className="flex items-center gap-3">
-            {name && <span className="glass rounded-full px-4 py-1.5 text-sm">Hi, {name} ✨</span>}
-            <button onClick={onLogout} className="glass rounded-full px-4 py-1.5 text-sm hover:bg-white/30 transition">
+            {name && (
+              <span className="glass rounded-full px-4 py-1.5 text-sm">
+                Hi, {name} ✨
+              </span>
+            )}
+
+            <button
+              onClick={onLogout}
+              className="glass rounded-full px-4 py-1.5 text-sm hover:bg-white/30 transition"
+            >
               Logout
             </button>
           </div>
         </div>
+
         <div className="mt-7 flex items-center gap-4">
           <span className="text-6xl float">{emoji}</span>
           <div>

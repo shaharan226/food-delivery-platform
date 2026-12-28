@@ -32,7 +32,9 @@ export default function Rider() {
       router.push("/");
       return;
     }
-    load().catch(() => router.push("/"));
+   void Promise.resolve()
+  .then(() => load())
+  .catch(() => router.push("/"));
     const socket = connectSocket();
     socket.on("order:ready", () => {
       load().catch(() => {});

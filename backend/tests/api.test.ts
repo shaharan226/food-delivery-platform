@@ -84,27 +84,61 @@ describe("RBAC", () => {
 
 describe("Orders & status flow", () => {
   it("places order with server-side pricing", async () => {
-    const r = await request(app).post("/api/orders").set(auth(custToken)).send({ restaurantId, items: [{ menuItemId: itemId, quantity: 3 }] });
+    const r = await request(app)
+      .post("/api/orders")
+      .set(auth(custToken))
+      .send({
+        restaurantId,
+        deliveryAddress: "123 Main Road, Hyderabad",
+        customerPhone: "9876543210",
+        items: [{ menuItemId: itemId, quantity: 3 }],
+      });
+
     expect(r.status).toBe(201);
     expect(Number(r.body.totalPrice)).toBe(301.5);
     expect(r.body.status).toBe("PLACED");
     orderId = r.body.id;
   });
+
   it("rejects invalid items", async () => {
-    const r = await request(app).post("/api/orders").set(auth(custToken)).send({ restaurantId, items: [{ menuItemId: 999999, quantity: 1 }] });
+    const r = await request(app)
+      .post("/api/orders")
+      .set(auth(custToken))
+      .send({
+        restaurantId,
+        deliveryAddress: "123 Main Road, Hyderabad",
+        customerPhone: "9876543210",
+        items: [{ menuItemId: 999999, quantity: 1 }],
+      });
+
     expect(r.status).toBe(400);
   });
+
   it("rider cannot skip steps", async () => {
-    const r = await request(app).patch(`/api/orders/${orderId}/status`).set(auth(riderToken)).send({ status: "DELIVERED" });
+    const r = await request(app)
+      .patch(`/api/orders/${orderId}/status`)
+      .set(auth(riderToken))
+      .send({ status: "DELIVERED" });
+
     expect(r.status).toBe(409);
   });
+
   it("full flow works", async () => {
     for (const s of ["ACCEPTED", "PREPARING", "READY"]) {
-      const r = await request(app).patch(`/api/orders/${orderId}/status`).set(auth(ownerToken)).send({ status: s });
+      const r = await request(app)
+        .patch(`/api/orders/${orderId}/status`)
+        .set(auth(ownerToken))
+        .send({ status: s });
+
       expect(r.status).toBe(200);
     }
+
     for (const s of ["PICKED_UP", "DELIVERED"]) {
-      const r = await request(app).patch(`/api/orders/${orderId}/status`).set(auth(riderToken)).send({ status: s });
+      const r = await request(app)
+        .patch(`/api/orders/${orderId}/status`)
+        .set(auth(riderToken))
+        .send({ status: s });
+
       expect(r.status).toBe(200);
       expect(r.body.status).toBe(s);
     }

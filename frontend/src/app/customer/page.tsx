@@ -89,7 +89,6 @@ export default function Customer() {
     return () => {
       socket.disconnect();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   function change(id: number, d: number) {

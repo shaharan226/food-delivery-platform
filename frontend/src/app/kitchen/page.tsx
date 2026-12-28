@@ -61,7 +61,9 @@ export default function Kitchen() {
       router.push("/");
       return;
     }
-    load().catch(() => router.push("/"));
+   void Promise.resolve()
+  .then(() => load())
+  .catch(() => router.push("/"));
     const socket = connectSocket();
     socket.on("order:status", () => {
       api<Order[]>("/api/orders/kitchen").then(setOrders).catch(() => {});
