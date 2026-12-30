@@ -64,6 +64,8 @@ export async function listRestaurants(
         })
     );
 
+    console.log("RESTAURANTS FROM DATABASE:", restaurants.length);
+
     return res.status(200).json(restaurants);
   } catch (e) {
     next(e);
