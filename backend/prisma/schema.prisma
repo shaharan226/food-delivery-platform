@@ -75,21 +75,21 @@ model MenuItem {
 }
 
 model Order {
-  id           Int         @id @default(autoincrement())
-  status       OrderStatus @default(PLACED)
-  totalPrice   Decimal     @db.Decimal(10, 2)
-  paymentPaid  Boolean     @default(false)
-  customerId   Int
-  customer     User        @relation("CustomerOrders", fields: [customerId], references: [id])
-  restaurantId Int
-  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id])
-  riderId      Int?
-  rider        User?       @relation("RiderOrders", fields: [riderId], references: [id])
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-  items        OrderItem[]
-    deliveryAddress String @default("")
-      customerPhone String @default("")
+  id              Int         @id @default(autoincrement())
+  status          OrderStatus @default(PLACED)
+  totalPrice      Decimal     @db.Decimal(10, 2)
+  paymentPaid     Boolean     @default(false)
+  customerId      Int
+  customer        User        @relation("CustomerOrders", fields: [customerId], references: [id])
+  restaurantId    Int
+  restaurant      Restaurant  @relation(fields: [restaurantId], references: [id])
+  riderId         Int?
+  rider           User?       @relation("RiderOrders", fields: [riderId], references: [id])
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  items           OrderItem[]
+  deliveryAddress String      @default("")
+  customerPhone   String      @default("")
 
   @@index([restaurantId, status])
   @@index([customerId, createdAt])

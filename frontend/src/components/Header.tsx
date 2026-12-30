@@ -26,45 +26,54 @@ export default function Header({
   );
 
   return (
-    <header className="aurora text-white relative overflow-hidden">
-      <span className="float absolute top-6 right-[12%] text-4xl opacity-80">🍛</span>
-      <span className="float2 absolute top-16 right-[30%] text-3xl opacity-70">🥟</span>
-      <span className="float absolute bottom-10 left-[40%] text-3xl opacity-60">🍋</span>
-
-      <div className="max-w-5xl mx-auto px-4 pt-5 pb-12 relative">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-2xl font-black tracking-tight">
-            <span className="wiggle inline-block">🥘</span> Tiffinly
+    <header className="bg-white border-b border-orange-100">
+      <div className="max-w-7xl mx-auto px-5 sm:px-8">
+        <nav className="h-20 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-orange-500 text-white flex items-center justify-center text-xl font-black">
+              T
+            </div>
+            <div>
+              <p className="text-2xl font-black tracking-tight text-[#263238]">
+                Tiffinly<span className="text-orange-500">.</span>
+              </p>
+              <p className="text-[10px] uppercase tracking-[0.2em] text-gray-400 font-bold">
+                Fresh food, happy mood
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 sm:gap-5">
             {name && (
-              <span className="glass rounded-full px-4 py-1.5 text-sm">
-                Hi, {name} ✨
+              <span className="hidden sm:block text-sm font-semibold text-gray-600">
+                Hello, {name}
               </span>
             )}
 
             <button
               onClick={onLogout}
-              className="glass rounded-full px-4 py-1.5 text-sm hover:bg-white/30 transition"
+              className="rounded-full border border-orange-200 px-5 py-2.5 text-sm font-bold text-orange-700 hover:bg-orange-50 transition-colors"
             >
               Logout
             </button>
           </div>
-        </div>
+        </nav>
 
-        <div className="mt-7 flex items-center gap-4">
-          <span className="text-6xl float">{emoji}</span>
-          <div>
-            <h1 className="text-3xl sm:text-4xl font-black">{title}</h1>
-            <p className="text-white/90">{tagline}</p>
+        <div className="pb-9 pt-5 sm:pt-8">
+          <div className="max-w-3xl">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-orange-600 mb-3">
+              {emoji} &nbsp; Welcome to Tiffinly
+            </p>
+
+            <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-[#263238] leading-tight">
+              {title}
+            </h1>
+
+            <p className="mt-3 text-sm sm:text-base text-gray-500 leading-relaxed">
+              {tagline}
+            </p>
           </div>
         </div>
-      </div>
-
-      <div className="absolute bottom-0 left-0 w-full h-9 overflow-hidden pointer-events-none">
-        <div className="absolute bottom-1 left-0 w-full border-t-2 border-dashed border-white/50" />
-        <span className="ride inline-block text-2xl absolute bottom-2">🛵💨</span>
       </div>
     </header>
   );

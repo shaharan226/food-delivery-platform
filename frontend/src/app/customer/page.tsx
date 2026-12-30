@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -17,8 +18,6 @@ type Order = {
   deliveryAddress?: string;
   customerPhone?: string;
 };
-
-const FOODS = ["🍛", "🥟", "🍜", "🥗", "🌮", "🍰", "🥤", "🍕", "🍗", "🥘"];
 
 const PHOTO_FILES: Record<string, string> = {
   "veg biryani": "VegBiryani",
@@ -44,14 +43,19 @@ const PHOTO_FILES: Record<string, string> = {
 
 function dishPhoto(name: string) {
   const n = name.toLowerCase();
+
   for (const key of Object.keys(PHOTO_FILES)) {
-    if (n.includes(key)) return `/dishes/${encodeURIComponent(PHOTO_FILES[key])}.jpg`;
+    if (n.includes(key)) {
+      return `/dishes/${encodeURIComponent(PHOTO_FILES[key])}.jpg`;
+    }
   }
+
   return "/dishes/Biryaani.jpg";
 }
 
 export default function Customer() {
   const router = useRouter();
+
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [selected, setSelected] = useState<Restaurant | null>(null);
   const [menu, setMenu] = useState<MenuItem[]>([]);
@@ -60,32 +64,53 @@ export default function Customer() {
   const [error, setError] = useState("");
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
+  const [loadingMenu, setLoadingMenu] = useState(false);
+  const [placingOrder, setPlacingOrder] = useState(false);
 
   async function openMenu(r: Restaurant) {
     setSelected(r);
     setCart({});
     setError("");
-    setMenu(await api<MenuItem[]>(`/api/restaurants/${r.id}/menu`));
+    setLoadingMenu(true);
+
+    try {
+      const result = await api<MenuItem[]>(`/api/restaurants/${r.id}/menu`);
+      setMenu(result);
+    } catch (e) {
+      setMenu([]);
+      setError(e instanceof Error ? e.message : "Menu load nahi hua.");
+    } finally {
+      setLoadingMenu(false);
+    }
   }
 
   useEffect(() => {
     const u = getUser();
+
     if (!u || u.role !== "CUSTOMER") {
       router.push("/");
       return;
     }
+
     api<Restaurant[]>("/api/restaurants")
       .then((list) => {
         setRestaurants(list);
         if (list[0]) openMenu(list[0]).catch(() => {});
       })
       .catch(() => router.push("/"));
+
     api<Order[]>("/api/orders/mine").then(setOrders).catch(() => {});
 
     const socket = connectSocket();
+
     socket.on("order:status", (p: { orderId: number; status: string }) => {
-      setOrders((prev) => prev.map((o) => (o.id === p.orderId ? { ...o, status: p.status } : o)));
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === p.orderId ? { ...o, status: p.status } : o
+        )
+      );
     });
+
     return () => {
       socket.disconnect();
     };
@@ -95,19 +120,32 @@ export default function Customer() {
     setCart((c) => {
       const q = Math.max(0, (c[id] || 0) + d);
       const n = { ...c, [id]: q };
+
       if (q === 0) delete n[id];
+
       return n;
     });
   }
 
-  const total = menu.reduce((s, m) => s + Number(m.price) * (cart[m.id] || 0), 0);
+  const total = menu.reduce(
+    (s, m) => s + Number(m.price) * (cart[m.id] || 0),
+    0
+  );
+
   const count = Object.values(cart).reduce((a, b) => a + b, 0);
 
   async function placeOrder() {
-    if (!selected) return;
+    if (!selected || placingOrder) return;
+
     setError("");
+    setPlacingOrder(true);
+
     try {
-      const items = Object.entries(cart).map(([id, quantity]) => ({ menuItemId: Number(id), quantity }));
+      const items = Object.entries(cart).map(([id, quantity]) => ({
+        menuItemId: Number(id),
+        quantity,
+      }));
+
       const o = await api<Order>("/api/orders", {
         method: "POST",
         body: JSON.stringify({
@@ -117,10 +155,15 @@ export default function Customer() {
           customerPhone: phone,
         }),
       });
+
       setOrders((prev) => [o, ...prev]);
       setCart({});
+      setAddress("");
+      setPhone("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
+    } finally {
+      setPlacingOrder(false);
     }
   }
 
@@ -132,126 +175,405 @@ export default function Customer() {
   }
 
   return (
-    <main className="min-h-screen pb-60">
-      <Header title="Taste the ghar, served hot" emoji="🍛" tagline="Kitchen chuno, dish add karo, order live track karo" onLogout={logout} />
+    <main className="min-h-screen bg-[#fff8f0] pb-64">
+      <Header
+        title="Good food. Good mood."
+        emoji="🍽️"
+        tagline="Ghar jaisa khana, seedha aapke darwaze tak."
+        onLogout={logout}
+      />
 
-      <div className="max-w-6xl mx-auto px-4 mt-6 grid gap-6 lg:grid-cols-[300px_1fr]">
-        <aside className="lg:sticky lg:top-4 self-start">
-          <h2 className="text-lg font-black mb-3">🏠 Kitchens</h2>
-          {restaurants.length === 0 && <p className="text-sm text-gray-500">No kitchens yet.</p>}
-          <div className="space-y-3">
-            {restaurants.map((r, i) => (
+      <div className="max-w-7xl mx-auto px-4 sm:px-7 py-8 sm:py-10">
+
+        {/* Hero section */}
+        <section className="grid lg:grid-cols-[1.15fr_0.85fr] gap-6 mb-12">
+          <div className="rounded-[28px] bg-[#fff0dd] p-7 sm:p-10 flex flex-col justify-center overflow-hidden">
+            <span className="text-xs font-bold uppercase tracking-[0.2em] text-orange-700">
+              Welcome to Tiffinly
+            </span>
+
+            <h2 className="text-3xl sm:text-5xl font-black leading-tight text-[#263238] mt-4 max-w-xl">
+              Delicious food,
+              <span className="text-orange-600"> made with love.</span>
+            </h2>
+
+            <p className="text-gray-600 mt-4 max-w-md leading-relaxed">
+              Discover local kitchens, explore their menus and enjoy your
+              favourite meals delivered to your doorstep.
+            </p>
+
+            <button
+              onClick={() =>
+                document.getElementById("kitchens")?.scrollIntoView({
+                  behavior: "smooth",
+                })
+              }
+              className="mt-7 rounded-xl bg-[#f28c18] hover:bg-[#e85d04] text-white font-bold px-6 py-3 w-fit transition-colors"
+            >
+              Explore kitchens →
+            </button>
+
+            <div className="flex flex-wrap gap-5 mt-8 text-sm text-gray-600">
+              <span>✓ Local kitchens</span>
+              <span>✓ Freshly prepared</span>
+              <span>✓ Live order updates</span>
+            </div>
+          </div>
+
+          <div className="relative min-h-[240px] lg:min-h-[330px] rounded-[28px] overflow-hidden bg-orange-100">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/dishes/Biryaani.jpg"
+              alt="Delicious biryani"
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+
+            <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
+
+            <div className="absolute bottom-6 left-6 right-6 text-white">
+              <span className="text-xs font-bold uppercase tracking-widest">
+                Made for food lovers
+              </span>
+              <h3 className="text-2xl sm:text-3xl font-black mt-2">
+                Your next favourite meal awaits.
+              </h3>
+            </div>
+          </div>
+        </section>
+
+        {/* Kitchens */}
+        <section id="kitchens" className="mb-14 scroll-mt-6">
+          <div className="flex flex-wrap justify-between items-end gap-3 mb-6">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">
+                Find your favourite
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-black text-[#263238] mt-2">
+                Explore Kitchens
+              </h2>
+              <p className="text-sm text-gray-500 mt-1">
+                Discover food from local kitchens.
+              </p>
+            </div>
+
+            <span className="rounded-full bg-orange-100 text-orange-700 px-4 py-2 text-xs font-bold">
+              {restaurants.length} kitchens
+            </span>
+          </div>
+
+          {restaurants.length === 0 && (
+            <div className="card p-8 text-center">
+              <div className="text-3xl mb-3">🍴</div>
+              <h3 className="font-bold text-[#263238]">
+                No kitchens available
+              </h3>
+              <p className="text-sm text-gray-500 mt-2">
+                Please check again later.
+              </p>
+            </div>
+          )}
+
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {restaurants.map((r) => (
               <button
                 key={r.id}
                 onClick={() => openMenu(r)}
-                className={`card w-full text-left p-4 flex items-center gap-3 ${
-                  selected?.id === r.id ? "!border-orange-500 !bg-orange-50 shadow-lg" : ""
+                className={`card p-5 text-left group ${
+                  selected?.id === r.id
+                    ? "!border-orange-400 ring-2 ring-orange-100"
+                    : ""
                 }`}
               >
-                <span className="plate w-14 h-14 flex items-center justify-center text-3xl shrink-0">
-                  {FOODS[(r.id + i) % FOODS.length]}
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-black truncate">{r.name}</span>
-                  <span className="block text-sm text-gray-500 truncate">📍 {r.address}</span>
-                  <span className="inline-block mt-1 text-[11px] bg-green-100 text-green-700 rounded-full px-2 py-0.5 font-bold">
-                    ● Open now
+                <div className="flex items-center justify-between">
+                  <div className="w-12 h-12 rounded-2xl bg-[#fff0dd] flex items-center justify-center text-2xl">
+                    🏠
+                  </div>
+
+                  {selected?.id === r.id ? (
+                    <span className="text-xs font-bold rounded-full bg-orange-500 text-white px-3 py-1.5">
+                      Selected
+                    </span>
+                  ) : (
+                    <span className="text-orange-600 text-sm font-bold group-hover:translate-x-1 transition-transform">
+                      View menu →
+                    </span>
+                  )}
+                </div>
+
+                <h3 className="font-black text-lg text-[#263238] mt-5">
+                  {r.name}
+                </h3>
+
+                <p className="text-sm text-gray-500 mt-2 line-clamp-2">
+                  📍 {r.address}
+                </p>
+
+                <div className="border-t border-[#f0e2d2] mt-5 pt-4 flex items-center justify-between">
+                  <span className="text-xs text-gray-500">
+                    Explore dishes
                   </span>
-                </span>
+                  <span className="text-sm font-bold text-orange-600">
+                    Open kitchen ↗
+                  </span>
+                </div>
               </button>
             ))}
           </div>
-        </aside>
+        </section>
 
-        <section className="space-y-8">
-          <div>
-            <h2 className="text-2xl font-black">
-              {selected ? `${selected.name} · Menu` : "Menu"}
-              {selected && <span className="ml-2 text-sm font-semibold text-gray-500">📍 {selected.address}</span>}
-            </h2>
-            <p className="text-sm text-gray-500 mb-4">Apni pasand ki dishes add karo</p>
+        {/* Menu */}
+        <section id="menu" className="mb-14 scroll-mt-6">
+          <div className="flex flex-wrap justify-between items-end gap-3 mb-6">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">
+                Freshly prepared
+              </p>
 
-            {selected && menu.length === 0 && <p className="text-sm text-gray-500">Is kitchen mein abhi koi dish nahi.</p>}
+              <h2 className="text-2xl sm:text-3xl font-black text-[#263238] mt-2">
+                {selected ? selected.name : "Our Menu"}
+              </h2>
 
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {menu.map((m) => (
-                <div key={m.id} className="card p-4 flex flex-col items-center text-center pop">
-                  <div className="plate w-28 h-28 overflow-hidden mt-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={dishPhoto(m.name)} alt={m.name} className="w-full h-full object-cover" />
-                  </div>
-                  <p className="font-black mt-5 leading-tight">{m.name}</p>
-                  <p className="text-lg font-black text-orange-600 mt-1">₹{m.price}</p>
-                  <div className="mt-3 w-full">
-                    {cart[m.id] ? (
-                      <div className="flex items-center justify-between bg-orange-600 text-white rounded-xl font-black">
-                        <button onClick={() => change(m.id, -1)} className="w-10 h-9">−</button>
-                        <span>{cart[m.id]}</span>
-                        <button onClick={() => change(m.id, 1)} className="w-10 h-9">+</button>
-                      </div>
-                    ) : (
-                      <button onClick={() => change(m.id, 1)} className="btn w-full text-sm">
-                        Add to cart
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ))}
+              {selected && (
+                <p className="text-sm text-gray-500 mt-2">
+                  📍 {selected.address}
+                </p>
+              )}
             </div>
-            {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
+
+            {selected && (
+              <span className="text-sm text-gray-500">
+                {menu.length} dishes available
+              </span>
+            )}
           </div>
 
-          <div>
-            <h2 className="text-2xl font-black mb-3">
-              📦 My orders <span className="text-xs text-green-600 font-bold">● live</span>
-            </h2>
-            {orders.length === 0 && <p className="text-sm text-gray-500">No orders yet. Bhookh lagi? 😋</p>}
-            <div className="grid gap-4 md:grid-cols-2">
-              {orders.map((o) => (
-                <div key={o.id} className="card p-5 pop">
-                  <div className="flex items-center justify-between">
-                    <p className="font-black">Order #{o.id}</p>
-                    <p className="font-black text-orange-600">₹{o.totalPrice}</p>
+          {loadingMenu && (
+            <div className="card p-10 text-center">
+              <div className="text-3xl mb-3">🍳</div>
+              <p className="font-semibold text-gray-600">
+                Preparing your menu...
+              </p>
+            </div>
+          )}
+
+          {!loadingMenu && selected && menu.length === 0 && (
+            <div className="card p-10 text-center">
+              <div className="text-3xl mb-3">🍽️</div>
+              <h3 className="font-bold text-[#263238]">
+                No dishes available yet
+              </h3>
+              <p className="text-sm text-gray-500 mt-2">
+                This kitchen has not added any menu items.
+              </p>
+            </div>
+          )}
+
+          {!loadingMenu && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {menu.map((m) => (
+                <article
+                  key={m.id}
+                  className="card overflow-hidden flex flex-col group"
+                >
+                  <div className="relative h-52 bg-[#fff0dd] overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={dishPhoto(m.name)}
+                      alt={m.name}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    />
+
+                    <span className="absolute top-3 left-3 bg-white text-green-700 text-xs font-bold px-3 py-1.5 rounded-full shadow-sm">
+                      Freshly made
+                    </span>
                   </div>
-                  {o.deliveryAddress && <p className="text-xs text-gray-500 mt-1">📍 {o.deliveryAddress}</p>}
-                  {o.customerPhone && <p className="text-xs text-gray-500">📞 {o.customerPhone}</p>}
-                  <OrderTracker status={o.status} />
-                </div>
+
+                  <div className="p-4 flex flex-col flex-1">
+                    <h3 className="font-bold text-[#263238] text-lg">
+                      {m.name}
+                    </h3>
+
+                    <div className="flex items-center justify-between gap-3 mt-auto pt-5">
+                      <p className="text-xl font-black text-orange-600">
+                        ₹{Number(m.price).toFixed(2)}
+                      </p>
+
+                      {cart[m.id] ? (
+                        <div className="flex items-center gap-3 bg-orange-500 text-white rounded-xl px-2 py-1.5">
+                          <button
+                            onClick={() => change(m.id, -1)}
+                            className="w-7 h-7 font-black"
+                            aria-label={`Remove one ${m.name}`}
+                          >
+                            −
+                          </button>
+
+                          <span className="font-black text-sm">
+                            {cart[m.id]}
+                          </span>
+
+                          <button
+                            onClick={() => change(m.id, 1)}
+                            className="w-7 h-7 font-black"
+                            aria-label={`Add one ${m.name}`}
+                          >
+                            +
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          onClick={() => change(m.id, 1)}
+                          className="rounded-xl bg-[#fff0dd] text-orange-700 px-4 py-2.5 text-sm font-bold hover:bg-orange-500 hover:text-white transition-colors"
+                        >
+                          + Add
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </article>
               ))}
             </div>
+          )}
+
+          {error && (
+            <p className="mt-4 rounded-xl bg-red-50 border border-red-100 p-3 text-sm text-red-600 font-semibold">
+              {error}
+            </p>
+          )}
+        </section>
+
+        {/* Orders */}
+        <section id="orders" className="scroll-mt-6">
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-orange-600">
+                Your activity
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-black text-[#263238] mt-2">
+                Your Orders
+              </h2>
+              <p className="text-sm text-gray-500 mt-1">
+                Follow your order progress in real time.
+              </p>
+            </div>
+
+            <span className="text-xs font-bold text-green-700 bg-green-100 px-3 py-2 rounded-full">
+              ● Live tracking
+            </span>
+          </div>
+
+          {orders.length === 0 && (
+            <div className="card p-10 text-center">
+              <div className="text-4xl mb-3">🛍️</div>
+              <h3 className="font-black text-lg text-[#263238]">
+                No orders yet
+              </h3>
+              <p className="text-sm text-gray-500 mt-2">
+                Your orders will appear here after checkout.
+              </p>
+              <button
+                onClick={() =>
+                  document.getElementById("kitchens")?.scrollIntoView({
+                    behavior: "smooth",
+                  })
+                }
+                className="mt-5 text-sm font-bold text-orange-600 hover:text-orange-700"
+              >
+                Explore kitchens →
+              </button>
+            </div>
+          )}
+
+          <div className="grid gap-5 md:grid-cols-2">
+            {orders.map((o) => (
+              <div key={o.id} className="card p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs text-gray-500 font-semibold">
+                      ORDER
+                    </p>
+                    <p className="font-black text-[#263238] text-lg">
+                      #{o.id}
+                    </p>
+                  </div>
+
+                  <p className="font-black text-xl text-orange-600">
+                    ₹{o.totalPrice}
+                  </p>
+                </div>
+
+                {o.deliveryAddress && (
+                  <p className="text-xs text-gray-500 mt-4">
+                    📍 {o.deliveryAddress}
+                  </p>
+                )}
+
+                {o.customerPhone && (
+                  <p className="text-xs text-gray-500 mt-2">
+                    ☎ {o.customerPhone}
+                  </p>
+                )}
+
+                <div className="border-t border-[#f0e2d2] mt-4 pt-4">
+                  <OrderTracker status={o.status} />
+                </div>
+              </div>
+            ))}
           </div>
         </section>
       </div>
 
+      {/* Checkout bar */}
       {count > 0 && (
-        <div className="fixed bottom-4 left-0 w-full px-4 z-10">
-          <div className="max-w-xl mx-auto bg-[#3b2314] text-white rounded-2xl shadow-2xl p-3 pop space-y-2">
-            <input
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="📍 Delivery address (ghar/flat, area, city)"
-              className="w-full rounded-xl px-4 py-2 text-sm text-gray-900 bg-white"
-            />
-            <input
-              value={phone}
-              onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))}
-              placeholder="📞 Phone number (10 digits)"
-              inputMode="numeric"
-              className="w-full rounded-xl px-4 py-2 text-sm text-gray-900 bg-white"
-            />
-            <div className="flex items-center justify-between pl-3">
+        <div className="fixed bottom-0 left-0 w-full z-30 px-3 pb-3 pt-8 bg-gradient-to-t from-[#fff8f0] via-[#fff8f0] to-transparent">
+          <div className="max-w-3xl mx-auto bg-white border border-[#f0e2d2] shadow-[0_8px_40px_rgba(38,50,56,0.14)] rounded-2xl p-4 sm:p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs opacity-80">🧺 {count} dish(es)</p>
-                <p className="font-black text-lg">₹{total.toFixed(2)}</p>
+                <p className="font-black text-[#263238] text-lg">
+                  Your Cart
+                </p>
+                <p className="text-xs text-gray-500 mt-1">
+                  {count} item(s) selected
+                </p>
               </div>
-              <button
-                onClick={placeOrder}
-                disabled={address.trim().length < 5 || phone.length !== 10}
-                className="btn"
-              >
-                Place order →
-              </button>
+
+              <p className="text-2xl font-black text-orange-600">
+                ₹{total.toFixed(2)}
+              </p>
             </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <input
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="Enter delivery address"
+                className="field text-sm"
+              />
+
+              <input
+                value={phone}
+                onChange={(e) =>
+                  setPhone(e.target.value.replace(/\D/g, "").slice(0, 10))
+                }
+                placeholder="10-digit phone number"
+                inputMode="numeric"
+                className="field text-sm"
+              />
+            </div>
+
+            <button
+              onClick={placeOrder}
+              disabled={
+                address.trim().length < 5 ||
+                phone.length !== 10 ||
+                placingOrder
+              }
+              className="btn w-full py-3.5"
+            >
+              {placingOrder
+                ? "Placing your order..."
+                : `Place Order · ₹${total.toFixed(2)} →`}
+            </button>
           </div>
         </div>
       )}

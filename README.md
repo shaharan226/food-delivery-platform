@@ -1,76 +1,115 @@
-<<<<<<< HEAD
-# Hyperlocal Food Delivery & Real-Time Order Tracking Platform
+﻿# Tiffinly — Hyperlocal Food Delivery Platform
 
-Customers order food, kitchens prepare it, riders deliver it, and everyone sees the order status live.
+A full-stack food delivery application with customer ordering, restaurant kitchen management, rider delivery workflow and real-time order tracking.
 
-## Stack
-Next.js, React, Tailwind, Express, TypeScript, PostgreSQL (Prisma), Redis, Socket.io, Docker Compose, GitHub Actions, Jest.
+## Technology Stack
+
+- Frontend: Next.js, React, TypeScript, Tailwind CSS
+- Backend: Node.js, Express, TypeScript
+- Database: PostgreSQL, Prisma ORM
+- Cache: Redis
+- Real-time: Socket.IO
+- Testing: Jest
+- API Documentation: OpenAPI / Swagger
+- Deployment: Docker Compose
+- CI: GitHub Actions
 
 ## Features
-- JWT access token + refresh token rotation, RBAC (CUSTOMER, RESTAURANT, RIDER)
-- Restaurants, menus, server-side cart pricing, transactional order placing
-- Order status flow with live Socket.io updates
-- Signed payment webhook, rate limiting, structured request logging
-- Redis caching with PostgreSQL fallback
-- OpenAPI docs at `/api-docs`
 
-## Project structure
-```
-backend/    API, Prisma schema, tests, openapi.yaml, Dockerfile
-frontend/   Next.js app (login, customer, kitchen, rider)
-docs/       ARCHITECTURE.md (diagrams), RUNBOOK.md
-docker-compose.yml
-.github/workflows/ci.yml
-```
+- JWT authentication and refresh token rotation
+- Role-based access control
+- Restaurant and menu management
+- Transactional order creation and server-side pricing
+- Real-time order status updates
+- Signed payment webhook endpoint
+- Rate limiting and structured logging
+- Redis caching with database fallback
 
-## Local setup
-1. Install Node 20+, PostgreSQL. Create database `major_db`.
-2. Backend:
+## Project Structure
+
+- `backend/` — API, database schema and tests
+- `frontend/` — Next.js application
+- `docs/` — Architecture and runbook
+- `.github/workflows/` — CI workflow
+- `docker-compose.yml` — Multi-service configuration
+
+## Local Setup
+
+Backend:
+
 ```bash
 cd backend
 npm install
-cp .env.example .env    # fill values
+```
+
+Configure `backend/.env` using `backend/.env.example`, then:
+
+```bash
 npx prisma migrate dev
 npx prisma generate
 npm run dev
 ```
-3. Frontend:
+
+Frontend, in another terminal:
+
 ```bash
 cd frontend
 npm install
+```
+
+Create `frontend/.env.local`:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5001
+```
+
+Then run:
+
+```bash
 npm run dev
 ```
 
-## Environment variables (backend)
-```
-DATABASE_URL="postgresql://postgres:YOUR_PASSWORD@localhost:5432/major_db"
-JWT_SECRET="..."
-JWT_REFRESH_SECRET="..."
-WEBHOOK_SECRET="..."
-REDIS_URL="redis://localhost:6379"
-FRONTEND_URL="http://localhost:3000"
-PORT=5001
-```
-Frontend: `NEXT_PUBLIC_API_URL=http://localhost:5001`
+## Docker Setup
 
-## Docker
+From the project root:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Replace placeholder secrets in `.env`, then:
+
 ```bash
 docker compose up --build
 ```
-Frontend http://localhost:3000, API http://localhost:5001, docs http://localhost:5001/api-docs.
 
-## Tests
+- Frontend: http://localhost:3000
+- Backend: http://localhost:5001
+- API documentation: http://localhost:5001/api-docs
+
+## Testing
+
+Backend:
+
 ```bash
-cd backend && npm test
+cd backend
+npm run build
+npm test -- --runInBand
 ```
 
-## Seed data
-No seed script is required. Register a RESTAURANT, CUSTOMER and RIDER user from the UI, create a restaurant and menu in the Kitchen page, then order as the customer.
+Frontend:
+
+```bash
+cd frontend
+npm run lint
+npm run build
+```
 
 ## Documentation
-- API: `/api-docs` (backend/openapi.yaml)
-- Architecture, ER diagram: docs/ARCHITECTURE.md
-- Operations: docs/RUNBOOK.md
-=======
-# food-delivery-platform
->>>>>>> 802a9d60781f98029e53732777d5a05ebd0061d0
+
+- API: `backend/openapi.yaml`
+- Architecture and ER diagram: `docs/ARCHITECTURE.md`
+- Operations and deployment: `docs/RUNBOOK.md`
+- CI workflow: `.github/workflows/ci.yml`
+
+Never commit real environment secrets.
