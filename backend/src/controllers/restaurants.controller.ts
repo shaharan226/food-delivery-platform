@@ -55,16 +55,12 @@ export async function listRestaurants(
   next: NextFunction
 ) {
   try {
-    const restaurants = await cached(
-      RESTAURANTS_CACHE_KEY,
-      60,
-      () =>
-        prisma.restaurant.findMany({
-          orderBy: { createdAt: "desc" },
-        })
-    );
+    // Direct database query: bypass Redis cache.
+    const restaurants = await prisma.restaurant.findMany({
+      orderBy: { createdAt: "desc" },
+    });
 
-    console.log("RESTAURANTS FROM DATABASE:", restaurants.length);
+    console.log("DIRECT DATABASE RESTAURANTS:", restaurants.length);
 
     return res.status(200).json(restaurants);
   } catch (e) {
