@@ -33,3 +33,9 @@ export async function invalidate(key: string) {
     } catch {}
   }
 }
+export function closeCache() {
+  if (client) {
+    client.disconnect();
+    client = null;
+  }
+}

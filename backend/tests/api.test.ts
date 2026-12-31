@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 import app from "../src/app";
 import prisma from "../src/prisma";
 import crypto from "crypto";
+import { closeCache } from "../src/cache";
 
 const stamp = Date.now();
 const pw = "abc12345";
@@ -70,6 +71,8 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
+      closeCache();
+  await prisma.$disconnect();
   const users = await prisma.user.findMany({
     where: {
       email: { in: Object.values(emails) },
